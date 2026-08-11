@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Wordle Demo — Open Source Word Game (wordlelike.com)</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:'Segoe UI',Arial,sans-serif;background:#121212;color:#fff;display:flex;flex-direction:column;align-items:center;min-height:100vh;padding:1rem}
+  header{width:100%;max-width:480px;display:flex;justify-content:space-between;align-items:center;padding:.5rem 0;border-bottom:1px solid #333;margin-bottom:1.5rem}
+  h1{font-size:1.2rem;letter-spacing:.05em}
+  #board{display:grid;gap:5px}
+  .tile{width:56px;height:56px;border:2px solid #3a3a3a;display:flex;align-items:center;justify-content:center;font-size:1.6rem;font-weight:700;text-transform:uppercase}
+  .tile.correct{background:#538d4e;border-color:#538d4e}
+  .tile.present{background:#b59f3b;border-color:#b59f3b}
+  .tile.absent{background:#3a3a3a;border-color:#3a3a3a}
+  .tile.filled{border-color:#777}
+  #keyboard{margin-top:1.5rem;display:flex;flex-wrap:wrap;justify-content:center;gap:4px;max-width:480px}
+  .key{width:34px;height:44px;background:#818384;border:none;border-radius:4px;color:#fff;font-size:.95rem;cursor:pointer}
+  .key.wide{width:54px}
+  .key.correct{background:#538d4e}.key.present{background:#b59f3b}.key.absent{background:#3a3a3a}
+  #msg{margin-top:1rem;min-height:1.5rem;font-weight:600}
+  #again{display:none;margin-top:.5rem;padding:.5rem 1.2rem;background:#538d4e;border:none;border-radius:4px;color:#fff;cursor:pointer}
+  footer{margin-top:2rem;font-size:.8rem;color:#888}
+  footer a{color:#4ea1ff}
+</style>
+</head>
+<body>
+<header><h1>WORDLE DEMO</h1><span id="guesses">0/6</span></header>
+<div id="board"></div>
+<div id="msg"></div>
+<button id="again">Play again</button>
+<div id="keyboard"></div>
+<footer>Open-source Wordle demo · Fork it on <a href="https://github.com/chang2lele/wordle-demo" target="_blank">GitHub</a> · Try 5 daily games at <a href="https://wordlelike.com" target="_blank">wordlelike.com</a></footer>
+<script>
+const WORDS=["crane","slate","crate","plate","plane","grape","brave","tiger","house","stone","piano","ocean","light","cloud","earth","heart","space","dream","water","flame"];
+const WORD=WORDS[Math.floor(Math.random()*WORDS.length)];
+const ROWS=6;
+let row=0,col=0,over=false;
+const board=document.getElementById('board');
+const msg=document.getElementById('msg');
+const guesses=document.getElementById('guesses');
+for(let r=0;r<ROWS;r++){const d=document.createElement('div');d.style.display='grid';d.style.gridTemplateColumns='repeat(5,56px)';d.style.gap='5px';d.id='r'+r;for(let c=0;c<5;c++){const t=document.createElement('div');t.className='tile';t.id='t'+r+'-'+c;d.appendChild(t);}board.appendChild(d);}
+function keyColor(){for(let i=0;i<26;i++){const k=document.getElementById('k'+String.fromCharCode(65+i));if(k){}const c=document.querySelector('#keyboard .key[data-k="'+String.fromCharCode(65+i)+'"]');if(c)c.className='key'+(c.className.indexOf('correct')>=0?' correct':c.className.indexOf('present')>=0?' present':c.className.indexOf('absent')>=0?' absent':'');}}
+function submitGuess(){
+  let guess='';
+  for(let c=0;c<5;c++){guess+=document.getElementById('t'+row+'-'+c).textContent;}
+  if(guess.length<5){msg.textContent='Not enough letters';return;}
+  const counts={};for(const ch of WORD)counts[ch]=(counts[ch]||0)+1;
+  const res=[];
+  for(let c=0;c<5;c++){if(WORD[c]===guess[c]){res[c]='correct';counts[guess[c]]--;}}
+  for(let c=0;c<5;c++){if(res[c])continue;if(counts[guess[c]]>0){res[c]='present';counts[guess[c]]--;}else res[c]='absent';}
+  for(let c=0;c<5;c++){const t=document.getElementById('t'+row+'-'+c);t.classList.add(res[c]);}
+  for(let c=0;c<5;c++){const k=document.querySelector('.key[data-k="'+guess[c].toUpperCase()+'"]');if(k){if(res[c]==='correct')k.className='key correct';else if(res[c]==='present'&&!k.className.includes('correct'))k.className='key present';else if(!k.className.includes('correct')&&!k.className.includes('present'))k.className='key absent';}}
+  guesses.textContent=(row+1)+'/6';
+  if(guess===WORD){msg.textContent='Great! You got it 🎉';over=true;}
+  else if(row===5){msg.textContent='The word was '+WORD.toUpperCase();over=true;}
+  row++;
+  if(over)document.getElementById('again').style.display='block';
+}
+document.addEventListener('keydown',e=>{
+  if(over)return;
+  if(e.key==='Enter')submitGuess();
+  else if(e.key==='Backspace'){if(col>0){col--;document.getElementById('t'+row+'-'+col).textContent='';}}
+  else if(/^[a-zA-Z]$/.test(e.key)&&col<5){document.getElementById('t'+row+'-'+col).textContent=e.key.toLowerCase();col++;}
+});
+const keys='QWERTYUIOPASDFGHJKLZXCVBNM';
+const kb=document.getElementById('keyboard');
+'QWERTYUIOP'.split('').forEach(k=>{const b=document.createElement('button');b.className='key';b.dataset.k=k;b.textContent=k;b.onclick=()=>{if(!over&&col<5){document.getElementById('t'+row+'-'+col).textContent=k.toLowerCase();col++;}};kb.appendChild(b);});
+const en=document.createElement('button');en.className='key wide';en.textContent='Enter';en.onclick=submitGuess;kb.appendChild(en);
+'ASDFGHJKL'.split('').forEach(k=>{const b=document.createElement('button');b.className='key';b.dataset.k=k;b.textContent=k;b.onclick=()=>{if(!over&&col<5){document.getElementById('t'+row+'-'+col).textContent=k.toLowerCase();col++;}};kb.appendChild(b);});
+const bs=document.createElement('button');bs.className='key wide';bs.textContent='⌫';bs.onclick=()=>{if(!over&&col>0){col--;document.getElementById('t'+row+'-'+col).textContent='';}};kb.appendChild(bs);
+'ZXCVBNM'.split('').forEach(k=>{const b=document.createElement('button');b.className='key';b.dataset.k=k;b.textContent=k;b.onclick=()=>{if(!over&&col<5){document.getElementById('t'+row+'-'+col).textContent=k.toLowerCase();col++;}};kb.appendChild(b);});
+document.getElementById('again').onclick=()=>location.reload();
+</script>
+</body>
+</html>
